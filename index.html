@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KlipViral AI — Studio Pemotong Video Otomatis & Auto-Hook Viral</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            accent: {
+              500: '#8b5cf6',
+              600: '#7c3aed',
+            },
+            surface: {
+              950: '#07090e',
+              900: '#0d111a',
+              850: '#121826',
+              800: '#182032',
+              700: '#232e47',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #07090e;
+      color: #f1f5f9;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d111a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232e47;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+
+    /* Custom Range Input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
+    /* Studio Preview Stage Aspect Ratios */
+    .stage-9-16 {
+      aspect-ratio: 9 / 16;
+      width: 100%;
+      max-width: 310px;
+    }
+    .stage-1-1 {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: 380px;
+    }
+    .stage-16-9 {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes kenBurnsMotion {
+      0% { transform: translate(-50%, -50%) translateX(var(--crop-x, 0%)) scale(1.02); }
+      50% { transform: translate(-50%, -50%) translateX(calc(var(--crop-x, 0%) - 1.5%)) scale(1.09); }
+      100% { transform: translate(-50%, -50%) translateX(var(--crop-x, 0%)) scale(1.02); }
+    }
+    .ken-burns-active {
+      animation: kenBurnsMotion 8s ease-in-out infinite;
+    }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 25%; }
+      50% { height: 100%; }
+    }
+    .eq-bar {
+      animation: eqBounce 0.7s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-brand-500/30 selection:text-brand-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-surface-950/90 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-accent-600 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">KlipViral <span class="text-brand-400">AI</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/15 text-brand-300 border border-brand-500/30">STUDIO PRO</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Pemotong Video Otomatis, Deteksi Klimaks & Auto-Hook Viral</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Gemini AI Status Pill -->
+        <div id="geminiStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-850 border border-emerald-500/30 text-xs font-medium text-emerald-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Gemini AI Ready</span>
+        </div>
+
+        <!-- Reset Sesi Button -->
+        <button id="btnResetSession" type="button" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 border border-slate-700/80 hover:border-rose-500/40 text-xs font-semibold transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset Sesi</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- BARIS 1: GRID 2 KOLOM SEJAJAR (SUMBER VIDEO & PROSES VIDEO) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- KOLOM KIRI: SUMBER VIDEO -->
+      <div class="lg:col-span-6 bg-surface-900 border border-slate-800/90 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-brand-500/15 text-brand-400 border border-brand-500/30 flex items-center justify-center text-xs font-bold">1</span>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-white">Sumber Video</h2>
+                <p class="text-xs text-slate-400">Masukkan tautan YouTube atau unggah video lokal dari perangkat Anda</p>
+              </div>
+            </div>
+
+            <!-- Source Mode Switcher -->
+            <div class="inline-flex p-1 rounded-xl bg-surface-950 border border-slate-800">
+              <button id="tabSourceYoutube" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow transition-all">
+                Link YouTube
+              </button>
+              <button id="tabSourceLocal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">
+                Upload Lokal
+              </button>
+            </div>
+          </div>
+
+          <!-- PANEL A: LINK YOUTUBE -->
+          <div id="panelSourceYoutube" class="space-y-3.5">
+            <div class="space-y-1.5">
+              <label for="youtubeUrlInput" class="block text-xs font-semibold text-slate-300">URL Video YouTube / Shorts</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                  <input
+                    id="youtubeUrlInput"
+                    type="text"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    value=""
+                    placeholder="Tempel link YouTube (youtube.com/watch?v=..., youtu.be/..., shorts/...)"
+                    class="w-full pl-3.5 pr-28 py-2.5 rounded-xl bg-surface-950 border border-slate-700/80 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-xs sm:text-sm text-white placeholder-slate-500 font-mono outline-none transition-all"
+                  />
+                  <div class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    <button id="btnPasteYoutube" type="button" title="Tempel dari Clipboard" class="px-2 py-1 rounded-lg bg-surface-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 transition">
+                      Tempel
+                    </button>
+                    <button id="btnClearYoutube" type="button" title="Hapus Link" class="px-2 py-1 rounded-lg bg-surface-800 hover:bg-rose-500/20 text-[11px] font-semibold text-slate-400 hover:text-rose-300 transition">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bar Verifikasi Link Aktif -->
+            <div id="youtubeVerifyBar" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-surface-850 border border-slate-800">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="ytVerifyDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+                <span id="ytVerifyText" class="text-xs text-slate-300 truncate">Menunggu link YouTube • Siap menerima URL baru</span>
+              </div>
+              <a id="btnOpenOriginalYt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 text-xs font-semibold text-brand-400 hover:text-brand-300 shrink-0">
+                <span>Buka Asli</span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- PANEL B: UPLOAD MEDIA LOKAL -->
+          <div id="panelSourceLocal" class="hidden space-y-3">
+            <div id="localDropzone" class="relative border-2 border-dashed border-slate-700 hover:border-brand-500/70 bg-surface-950/70 hover:bg-brand-500/5 rounded-2xl p-5 text-center transition-all cursor-pointer">
+              <input id="localVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" class="hidden" />
+              <div class="w-11 h-11 rounded-xl bg-surface-800 border border-slate-700 mx-auto flex items-center justify-center text-brand-400 mb-2.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="text-xs sm:text-sm font-semibold text-white">Seret & lepas file video di sini, atau <span class="text-brand-400 underline">pilih file</span></p>
+              <p class="text-[11px] text-slate-400 mt-1">Mendukung format <span class="font-mono text-slate-300">.MP4, .MOV, .WEBM</span> • Langsung diproses & dipratinjau di browser</p>
+              <div id="localFileInfoBadge" class="hidden mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-300 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="localFileNameDisplay">video.mp4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Catatan Konteks / Niche Video -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="videoContextInput" class="text-xs font-semibold text-slate-300">Catatan Konteks / Niche & Target Audiens</label>
+              <span class="text-[11px] text-slate-500">Membantu akurasi skor viral & hook AI</span>
+            </div>
+            <textarea
+              id="videoContextInput"
+              rows="2"
+              placeholder="Contoh: Podcast bisnis & teknologi membahas strategi AI untuk kreator konten Indonesia, gaya bahasa tegas dan memancing rasa penasaran..."
+              class="w-full px-3.5 py-2 rounded-xl bg-surface-950 border border-slate-700/80 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-xs text-slate-200 placeholder-slate-500 outline-none transition-all resize-none"
+            >Edukasi & storytelling visual sinematik tentang inovasi teknologi, produktivitas kreator, dan momen dramatis yang memicu retensi penonton tinggi.</textarea>
+          </div>
+        </div>
+
+        <!-- Primary Action CTA -->
+        <div class="pt-4 mt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <button id="btnLoadAndProcess" type="button" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 hover:from-brand-500 hover:to-accent-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Muat & Proses Video</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: PROSES VIDEO (AI PROCESSING PIPELINE) -->
+      <div class="lg:col-span-6 bg-surface-900 border border-slate-800/90 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-accent-500/15 text-accent-400 border border-accent-500/30 flex items-center justify-center text-xs font-bold">2</span>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-white">Proses Video (AI Pipeline)</h2>
+                <p class="text-xs text-slate-400">Analisis struktur narasi, deteksi klimaks & framing vertikal otomatis</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="pipelineStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Siap Diputar
+              </span>
+              <button id="btnReprocessVideo" type="button" class="px-3 py-1.5 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Proses Ulang</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar & Metadata Summary -->
+          <div class="p-3.5 rounded-xl bg-surface-950 border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="pipelineStepLabel" class="font-semibold text-slate-200">Pipeline selesai • 5 segmen viral terdeteksi</span>
+              <span id="pipelinePercentLabel" class="font-mono font-bold text-brand-400">100%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-800 overflow-hidden">
+              <div id="pipelineProgressBar" class="h-full bg-gradient-to-r from-brand-500 to-accent-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+              <div class="px-2.5 py-1.5 rounded-lg bg-surface-900 border border-slate-800/80">
+                <span class="text-slate-500 block">Sumber Aktif</span>
+                <span id="metaSourceType" class="font-semibold text-slate-200 truncate block">YouTube HD</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-lg bg-surface-900 border border-slate-800/80">
+                <span class="text-slate-500 block">Durasi / Resolusi</span>
+                <span id="metaDurationRes" class="font-mono font-semibold text-slate-200 truncate block">10:34 • 1080p</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-lg bg-surface-900 border border-slate-800/80">
+                <span class="text-slate-500 block">Kandidat Klip</span>
+                <span id="metaClipCount" class="font-mono font-semibold text-emerald-400 truncate block">5 Klip Viral</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Tahapan Pipeline Berurutan -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div id="stageStep1" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-[10px] font-bold text-emerald-400">01</span>
+                <span class="text-emerald-400 text-xs">✓</span>
+              </div>
+              <p class="font-semibold text-slate-200 text-[11px]">Ekstraksi Stream</p>
+            </div>
+            <div id="stageStep2" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-[10px] font-bold text-emerald-400">02</span>
+                <span class="text-emerald-400 text-xs">✓</span>
+              </div>
+              <p class="font-semibold text-slate-200 text-[11px]">Transkrip & Ritme</p>
+            </div>
+            <div id="stageStep3" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-[10px] font-bold text-emerald-400">03</span>
+                <span class="text-emerald-400 text-xs">✓</span>
+              </div>
+              <p class="font-semibold text-slate-200 text-[11px]">Deteksi Klimaks</p>
+            </div>
+            <div id="stageStep4" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-[10px] font-bold text-emerald-400">04</span>
+                <span class="text-emerald-400 text-xs">✓</span>
+              </div>
+              <p class="font-semibold text-slate-200 text-[11px]">Auto-Hook & Crop</p>
+            </div>
+          </div>
+
+          <!-- Toggles Fitur AI -->
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer select-none">
+              <input id="toggleAutoCrop" type="checkbox" checked class="accent-brand-500 rounded" />
+              <span class="text-slate-300 font-medium">Smart Auto-Crop 9:16</span>
+            </label>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer select-none">
+              <input id="toggleClimaxDetect" type="checkbox" checked class="accent-brand-500 rounded" />
+              <span class="text-slate-300 font-medium">Deteksi Momen Klimaks</span>
+            </label>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer select-none">
+              <input id="toggleAudioNorm" type="checkbox" checked class="accent-brand-500 rounded" />
+              <span class="text-slate-300 font-medium">Normalisasi Audio</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Log Aktivitas Mini -->
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+          <span id="pipelineActivityLog" class="truncate">[AI-LOG] Siap: Video dimuat ke Studio Preview & 5 klip terbaik telah dikurasi.</span>
+          <span class="text-brand-400 shrink-0">v3.1 Flash</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BARIS 2: PANEL HASIL POTONGAN VIDEO & MOMEN BERPOTENSI VIRAL -->
+    <section class="bg-surface-900 border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-xs font-bold">3</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Hasil Potongan Video & Momen Berpotensi Viral</h2>
+            <p class="text-xs text-slate-400">Pilih segmen terbaik untuk dimuat ke Studio Preview atau unduh langsung</p>
+          </div>
+        </div>
+
+        <!-- Filter Urutan -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">Urutkan:</span>
+          <div class="inline-flex p-1 rounded-xl bg-surface-950 border border-slate-800">
+            <button id="sortClipsByScore" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white transition">
+              Skor Tertinggi
+            </button>
+            <button id="sortClipsByTime" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              Kronologi Waktu
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Kartu Klip Terbaik -->
+      <div id="viralClipsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+    </section>
+
+    <!-- BARIS 3: WORKSPACE UTAMA (KIRI: AI AUTO-HOOK GENERATOR | KANAN: STUDIO PREVIEW & RENDER) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- KOLOM KIRI (5 COLS): AI AUTO-HOOK GENERATOR -->
+      <div class="lg:col-span-5 bg-surface-900 border border-slate-800/90 rounded-2xl p-5 space-y-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span>AI Auto-Hook Generator</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-accent-500/20 text-accent-300 border border-accent-500/30">GEMINI AI</span>
+            </h2>
+            <p class="text-xs text-slate-400">Buat kalimat pembuka 3 detik pertama yang menahan scroll</p>
+          </div>
+
+          <button id="btnGenerateHooks" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-accent-600 to-brand-600 hover:from-accent-500 hover:to-brand-500 text-white text-xs font-bold shadow-lg shadow-accent-500/20 flex items-center gap-1.5 transition active:scale-[0.98]">
+            <span>Generate Auto-Hook Viral ✨</span>
+          </button>
+        </div>
+
+        <!-- Tabs: Variasi Auto-Hook | Segmen Klip | Caption & Hashtag -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-950 border border-slate-800">
+          <button id="tabHookVariations" type="button" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-surface-800 text-white shadow transition">
+            5 Variasi Hook
+          </button>
+          <button id="tabClipSegments" type="button" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+            Segmen Klip
+          </button>
+          <button id="tabCaptionHashtag" type="button" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+            Caption & Tag
+          </button>
+        </div>
+
+        <!-- SUB-PANEL 1: 5 VARIASI AUTO-HOOK -->
+        <div id="panelHookVariations" class="space-y-2.5">
+          <div id="hookVariationsList" class="space-y-2.5">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+
+        <!-- SUB-PANEL 2: SEGMEN KLIP -->
+        <div id="panelClipSegments" class="hidden space-y-2.5">
+          <div id="segmentsTranscriptList" class="space-y-2.5">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+
+        <!-- SUB-PANEL 3: CAPTION & HASHTAG -->
+        <div id="panelCaptionHashtag" class="hidden space-y-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-300">Caption Siap Posting (TikTok / Reels / Shorts)</label>
+              <button id="btnCopyCaptionOnly" type="button" class="text-[11px] font-semibold text-brand-400 hover:text-brand-300">Salin Caption</button>
+            </div>
+            <textarea id="socialCaptionOutput" rows="4" class="w-full p-3 rounded-xl bg-surface-950 border border-slate-800 text-xs text-slate-200 leading-relaxed outline-none focus:border-brand-500"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-slate-300">Rekomendasi Hashtag Viral</label>
+            <input id="socialHashtagsOutput" type="text" class="w-full px-3 py-2 rounded-xl bg-surface-950 border border-slate-800 text-xs font-mono text-brand-300 outline-none focus:border-brand-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN (7 COLS): STUDIO PREVIEW, TRIM & KUSTOMISASI OVERLAY -->
+      <div class="lg:col-span-7 bg-surface-900 border border-slate-800/90 rounded-2xl p-5 space-y-5 shadow-xl">
+        <!-- Top Header Studio Preview -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span>Studio Preview</span>
+              <span id="activeClipBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-brand-500/15 text-brand-300 border border-brand-500/30">Klip #1 • 00:15 - 00:45</span>
+            </h2>
+            <p class="text-xs text-slate-400">Pratinjau langsung framing vertikal, safe-zone, dan teks hook viral</p>
+          </div>
+
+          <!-- Aspect Ratio Selector -->
+          <div class="flex items-center gap-1.5">
+            <div class="inline-flex p-1 rounded-xl bg-surface-950 border border-slate-800">
+              <button type="button" data-ratio="9:16" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-600 text-white transition">9:16</button>
+              <button type="button" data-ratio="1:1" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">1:1</button>
+              <button type="button" data-ratio="16:9" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">16:9</button>
+            </div>
+            <button id="btnToggleSafeZone" type="button" title="Tampilkan/Sembunyikan Safe-Zone TikTok/Reels" class="px-2.5 py-1.5 rounded-xl bg-surface-800 hover:bg-surface-700 border border-brand-500/40 text-brand-300 text-xs font-semibold transition">
+              Safe-Zone: ON
+            </button>
+          </div>
+        </div>
+
+        <!-- STUDIO STAGE & CONTROLS GRID -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+
+          <!-- LEFT: VIDEO STAGE CONTAINER (6 COLS) -->
+          <div class="md:col-span-6 flex flex-col items-center space-y-3">
+            <!-- Bingkai Rasio Utama -->
+            <div id="previewStage" class="stage-9-16 relative rounded-2xl overflow-hidden bg-black border-2 border-slate-700/90 shadow-2xl shadow-black/70 select-none transition-all duration-300">
+
+              <!-- 1. WADAH VIDEO YOUTUBE (Visual HD + Audio Sync & Mode Embed Langsung) -->
+              <div id="youtubePreviewContainer" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #05070c;">
+                <!-- Lapisan Latar Belakang Blur Ambient agar bingkai vertikal 9:16 penuh estetis tanpa merusak ketajaman video utama -->
+                <img
+                  id="youtubeAmbientBgImg"
+                  src="https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-45"
+                />
+
+                <!-- Wrapper Player YouTube (Proporsional & Jelas Terlihat Tanpa Zoom Berlebihan) -->
+                <div id="youtubeCropWrapper" class="opacity-0 pointer-events-none" style="position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%) translateX(0%); transition: transform 0.15s ease-out;">
+                  <div id="youtubeApiPlayerHost" style="position: absolute; inset: 0; width: 100%; height: 100%;"></div>
+                </div>
+
+                <!-- Lapisan Visual HD Tajam + Audio Sync -->
+                <div id="youtubePosterOverlay" style="position: absolute; inset: 0; width: 100%; height: 100%;" class="z-10 cursor-pointer group overflow-hidden">
+                  <img
+                    id="youtubePosterImg"
+                    src="https://i.ytimg.com/vi/aqz-KE-bpKQ/maxresdefault.jpg"
+                    alt="Pratinjau Video YouTube"
+                    style="position: absolute; top: 50%; left: 50%; width: 165%; height: 100%; max-width: none; object-fit: cover; image-rendering: -webkit-optimize-contrast; --crop-x: 0%; transform: translate(-50%, -50%) translateX(0%);"
+                    class="transition-transform duration-200 brightness-105 contrast-[1.04]"
+                  />
+                  <!-- Subtle vignette ringan hanya di ujung atas & bawah agar visual tengah tetap tajam -->
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35 pointer-events-none"></div>
+
+                  <!-- Badge Status Audio & Kualitas Visual -->
+                  <div class="absolute top-12 left-3 z-20 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/65 backdrop-blur-md border border-white/15 text-[10px] font-mono text-slate-200 pointer-events-none">
+                    <span id="ytAudioSyncDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    <span id="ytAudioSyncLabel">Player Video & Audio Asli</span>
+                  </div>
+
+                  <!-- Center Play/Pause Button -->
+                  <button id="btnOverlayPlayYoutube" type="button" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-brand-600/95 group-hover:bg-brand-500 text-white flex items-center justify-center shadow-2xl shadow-brand-500/40 ring-4 ring-white/25 group-hover:scale-110 transition-all">
+                    <svg id="ytStagePlayIcon" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </button>
+
+                  <!-- Equalizer & Running Clip Timer Bar -->
+                  <div class="absolute bottom-3 left-3 right-3 flex flex-col gap-1.5 bg-black/75 backdrop-blur-md px-2.5 py-2 rounded-xl border border-white/15">
+                    <div class="flex items-center justify-between text-[10px] font-mono text-white/95">
+                      <div class="flex items-center gap-1.5">
+                        <div id="ytVisualEqualizer" class="hidden items-end gap-0.5 h-3">
+                          <span class="eq-bar w-0.5 bg-emerald-400 rounded-full" style="animation-delay: 0s"></span>
+                          <span class="eq-bar w-0.5 bg-brand-400 rounded-full" style="animation-delay: 0.2s"></span>
+                          <span class="eq-bar w-0.5 bg-accent-400 rounded-full" style="animation-delay: 0.4s"></span>
+                          <span class="eq-bar w-0.5 bg-emerald-400 rounded-full" style="animation-delay: 0.1s"></span>
+                        </div>
+                        <span id="posterSegmentBadge">KLIP 00:15 - 00:45</span>
+                      </div>
+                      <span id="ytPlaybackClock" class="text-brand-300 font-bold">00:15 / 00:45</span>
+                    </div>
+                    <!-- Live Clip Progress Scrubber -->
+                    <div class="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+                      <div id="ytPlaybackProgress" class="h-full bg-gradient-to-r from-brand-400 to-emerald-400 rounded-full transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. WADAH VIDEO LOKAL (<video> + HD <canvas> frame renderer) -->
+              <div id="localPreviewContainer" class="hidden" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #05070c;">
+                <video
+                  id="localVideoPlayer"
+                  playsinline
+                  loop
+                  preload="auto"
+                  style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;"
+                ></video>
+                <canvas
+                  id="localPreviewCanvas"
+                  class="pointer-events-none hidden"
+                  style="position: absolute; inset: 0; width: 100%; height: 100%;"
+                ></canvas>
+
+                <!-- Local Video Play/Pause Overlay Button -->
+                <button id="btnToggleLocalPlay" type="button" class="absolute bottom-3 right-3 z-20 px-2.5 py-1.5 rounded-lg bg-black/75 hover:bg-brand-600 text-white text-[11px] font-semibold backdrop-blur-md border border-white/15 flex items-center gap-1 transition">
+                  <span id="localPlayIcon">▶</span>
+                  <span id="localPlayLabel">Play</span>
+                </button>
+              </div>
+
+              <!-- 3. SAFE-ZONE TIKTOK / REELS OVERLAY -->
+              <div id="safeZoneOverlay" class="pointer-events-none absolute inset-0 z-20 transition-opacity duration-200">
+                <!-- Top status bar safe zone -->
+                <div class="absolute top-0 inset-x-0 h-11 border-b border-dashed border-amber-400/40 bg-amber-500/5 flex items-center justify-between px-3">
+                  <span class="text-[9px] font-mono uppercase tracking-wider text-amber-300/80">Safe-Zone Atas</span>
+                  <span class="text-[9px] font-mono text-amber-300/80">For You • Following</span>
+                </div>
+                <!-- Right sidebar engagement icons mockup -->
+                <div class="absolute right-2 bottom-20 flex flex-col items-center gap-3 opacity-55">
+                  <div class="w-7 h-7 rounded-full bg-white/20 border border-white/40"></div>
+                  <div class="w-6 h-6 rounded-full bg-white/20"></div>
+                  <div class="w-6 h-6 rounded-full bg-white/20"></div>
+                  <div class="w-6 h-6 rounded-full bg-white/20"></div>
+                </div>
+                <!-- Bottom caption safe zone -->
+                <div class="absolute bottom-0 inset-x-0 h-16 border-t border-dashed border-amber-400/40 bg-amber-500/5 px-3 pt-1.5">
+                  <span class="text-[9px] font-mono uppercase tracking-wider text-amber-300/80">Area Caption & Audio TikTok/Reels</span>
+                </div>
+              </div>
+
+              <!-- 4. LIVE HOOK OVERLAY -->
+              <div id="hookOverlayWrapper" class="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3 transition-all duration-200" style="top: 14%;">
+                <div id="hookOverlayBox" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-center shadow-xl leading-snug max-w-[92%]" style="font-size: 15px;">
+                  90% Kreator Nggak Sadar Rahasia Ini Sebelum Viral!
+                </div>
+              </div>
+            </div>
+
+            <!-- Kontrol Audio Terpadu (Mute/Unmute & Volume Slider) -->
+            <div class="w-full max-w-[380px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-surface-950 border border-slate-800">
+              <button id="btnTogglePreviewAudio" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition shrink-0">
+                <svg id="previewAudioIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+                </svg>
+                <span id="previewAudioLabel">Suara: ON</span>
+              </button>
+
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <input id="previewVolumeSlider" type="range" min="0" max="100" value="85" aria-label="Volume Audio Preview" class="w-full" />
+                <span id="previewVolumeValue" class="font-mono text-[11px] font-bold text-slate-300 w-9 text-right shrink-0">85%</span>
+              </div>
+            </div>
+
+            <!-- Bar Kontrol Player di Bawah Preview Stage -->
+            <div class="w-full max-w-[380px] flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-950 border border-slate-800">
+              <button id="btnTogglePreviewMode" type="button" title="Beralih antara Pemutar Video Langsung & Visual Storyboard" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 text-xs font-semibold text-brand-300 transition">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="btnTogglePreviewModeLabel">Mode: Player Video</span>
+              </button>
+
+              <button id="btnReloadPlayer" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-semibold text-slate-200 transition">
+                <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Muat Ulang</span>
+              </button>
+
+              <a id="btnPreviewOpenYoutube" href="https://www.youtube.com/watch?v=aqz-KE-bpKQ" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">
+                <span>Tonton di YouTube</span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- RIGHT: TRIM, CROP X & HOOK CUSTOMIZATION CONTROLS (6 COLS) -->
+          <div class="md:col-span-6 space-y-4">
+
+            <!-- Crop X Horizontal Framing Slider -->
+            <div class="p-3.5 rounded-xl bg-surface-950 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <label for="cropXSlider" class="font-semibold text-slate-300">Posisi Crop Horizontal (Crop X)</label>
+                <span id="cropXValueLabel" class="font-mono font-bold text-brand-400">0% (Tengah)</span>
+              </div>
+              <input id="cropXSlider" type="range" min="-35" max="35" value="0" step="1" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-500">
+                <span>Kiri (-35%)</span>
+                <button id="btnResetCropX" type="button" class="text-brand-400 hover:underline">Reset Tengah</button>
+                <span>Kanan (+35%)</span>
+              </div>
+            </div>
+
+            <!-- Trim Start & End Time + Duration Presets -->
+            <div class="p-3.5 rounded-xl bg-surface-950 border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-300">Potong Durasi Klip (Trim)</span>
+                <span id="clipDurationBadge" class="font-mono text-[11px] font-bold text-emerald-400">Durasi: 30 detik</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="trimStartInput" class="block text-[11px] text-slate-400 mb-1">Mulai (Detik)</label>
+                  <input id="trimStartInput" type="number" min="0" value="15" class="w-full px-3 py-1.5 rounded-lg bg-surface-900 border border-slate-700 font-mono text-xs text-white outline-none focus:border-brand-500" />
+                </div>
+                <div>
+                  <label for="trimEndInput" class="block text-[11px] text-slate-400 mb-1">Selesai (Detik)</label>
+                  <input id="trimEndInput" type="number" min="5" value="45" class="w-full px-3 py-1.5 rounded-lg bg-surface-900 border border-slate-700 font-mono text-xs text-white outline-none focus:border-brand-500" />
+                </div>
+              </div>
+
+              <!-- Presets 15d / 30d / 60d + Putar Klip Loop -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-preset="15" class="duration-preset-btn px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-[11px] font-mono font-semibold text-slate-300 border border-slate-700">15d</button>
+                  <button type="button" data-preset="30" class="duration-preset-btn px-2.5 py-1 rounded-lg bg-brand-600/20 text-[11px] font-mono font-semibold text-brand-300 border border-brand-500/40">30d</button>
+                  <button type="button" data-preset="60" class="duration-preset-btn px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-[11px] font-mono font-semibold text-slate-300 border border-slate-700">60d</button>
+                </div>
+
+                <button id="btnPlayClipLoop" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span>Putar Klip Loop</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Kustomisasi Teks Hook Overlay -->
+            <div class="p-3.5 rounded-xl bg-surface-950 border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="hookOverlayTextInput" class="text-xs font-semibold text-slate-300">Teks Hook Overlay</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                  <input id="toggleShowHookOverlay" type="checkbox" checked class="accent-brand-500" />
+                  <span>Tampilkan</span>
+                </label>
+              </div>
+
+              <textarea id="hookOverlayTextInput" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-900 border border-slate-700 text-xs font-semibold text-white outline-none focus:border-brand-500 resize-none">90% Kreator Nggak Sadar Rahasia Ini Sebelum Viral!</textarea>
+
+              <!-- 5 Pilihan Warna Tema Overlay -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">Gaya Warna:</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-style="amber" class="hook-style-btn w-6 h-6 rounded-full bg-amber-400 ring-2 ring-white ring-offset-2 ring-offset-surface-950" title="Kuning Viral"></button>
+                  <button type="button" data-style="white" class="hook-style-btn w-6 h-6 rounded-full bg-white border border-slate-400" title="Putih Bersih"></button>
+                  <button type="button" data-style="red" class="hook-style-btn w-6 h-6 rounded-full bg-rose-600" title="Merah Breaking"></button>
+                  <button type="button" data-style="dark" class="hook-style-btn w-6 h-6 rounded-full bg-slate-900 border border-slate-600" title="Hitam Elegan"></button>
+                  <button type="button" data-style="cyan" class="hook-style-btn w-6 h-6 rounded-full bg-cyan-400" title="Cyan Neon"></button>
+                </div>
+              </div>
+
+              <!-- Posisi Vertikal & Ukuran Font -->
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <div>
+                  <label for="hookPositionSelect" class="block text-[11px] text-slate-400 mb-1">Posisi Overlay</label>
+                  <select id="hookPositionSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-surface-900 border border-slate-700 text-xs text-slate-200 outline-none">
+                    <option value="top" selected>Atas (14%)</option>
+                    <option value="center">Tengah (44%)</option>
+                    <option value="bottom">Bawah (68%)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="hookFontSizeSlider" class="block text-[11px] text-slate-400 mb-1">Ukuran Font: <span id="hookFontSizeLabel" class="font-mono text-brand-400">15px</span></label>
+                  <input id="hookFontSizeSlider" type="range" min="11" max="22" value="15" class="w-full mt-2" />
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- BOTTOM EXPORT & PRODUCTION ACTIONS -->
+        <div class="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <button id="btnRenderDownloadVideo" type="button" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="btnRenderDownloadLabel">Render & Download Video Klip</span>
+          </button>
+
+          <button id="btnCopyProductionPack" type="button" class="px-4 py-3 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition">
+            <span>Salin Paket Produksi</span>
+          </button>
+
+          <button id="btnDownloadScriptTxt" type="button" class="px-4 py-3 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition">
+            <span>Script .txt</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // =========================================================================
+      // 1. CENTRALIZED APPLICATION STATE
+      // =========================================================================
+      const state = {
+        sourceType: 'youtube', // 'youtube' | 'local'
+        youtubeUrl: '',
+        youtubeVideoId: '',
+        youtubePreviewMode: 'embed', // 'embed' | 'visual'
+        ytEmbedBlocked: false,
+        ytApiPlayer: null,
+        isYoutubePlaying: false,
+        ytCurrentPlaybackSec: 15,
+        ytPlaybackTimer: null,
+
+        localFile: null,
+        localObjectUrl: '',
+        localDuration: 120,
+        localResolution: '1920x1080',
+
+        videoTitle: 'Strategi Konten Viral & Storytelling Kreator',
+        videoChannel: 'Kreator Channel',
+        videoContext: '',
+
+        aspectRatio: '9:16',
+        safeZoneVisible: true,
+        cropX: 0,
+        trimStart: 15,
+        trimEnd: 45,
+
+        audioMuted: false,
+        audioVolume: 85,
+
+        hookText: '90% Kreator Nggak Sadar Rahasia Ini Sebelum Viral!',
+        showHookOverlay: true,
+        hookStyle: 'amber',
+        hookPosition: 'top',
+        hookFontSize: 15,
+
+        selectedClipIndex: 0,
+        sortBy: 'score',
+        clips: [],
+        hooks: [],
+
+        activeRequestId: 0,
+        activeAbortController: null,
+        pipelineTimers: []
+      };
+
+      // =========================================================================
+      // 2. REFERENSI ELEMEN DOM UTAMA
+      // =========================================================================
+      const youtubeUrlInput = document.getElementById('youtubeUrlInput');
+      const ytVerifyDot = document.getElementById('ytVerifyDot');
+      const ytVerifyText = document.getElementById('ytVerifyText');
+      const btnOpenOriginalYt = document.getElementById('btnOpenOriginalYt');
+      const videoContextInput = document.getElementById('videoContextInput');
+
+      const previewStage = document.getElementById('previewStage');
+      const youtubePreviewContainer = document.getElementById('youtubePreviewContainer');
+      const youtubeAmbientBgImg = document.getElementById('youtubeAmbientBgImg');
+      const youtubeCropWrapper = document.getElementById('youtubeCropWrapper');
+      const youtubePosterOverlay = document.getElementById('youtubePosterOverlay');
+      const youtubePosterImg = document.getElementById('youtubePosterImg');
+      const btnPreviewOpenYoutube = document.getElementById('btnPreviewOpenYoutube');
+
+      const localPreviewContainer = document.getElementById('localPreviewContainer');
+      const localVideoPlayer = document.getElementById('localVideoPlayer');
+      const localPreviewCanvas = document.getElementById('localPreviewCanvas');
+
+      const safeZoneOverlay = document.getElementById('safeZoneOverlay');
+      const hookOverlayWrapper = document.getElementById('hookOverlayWrapper');
+      const hookOverlayBox = document.getElementById('hookOverlayBox');
+
+      // =========================================================================
+      // 3. HELPER UTILITIES, CACHE FLUSH & YOUTUBE API LOADER
+      // =========================================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+          error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+          info: 'bg-surface-900/95 border-brand-500/50 text-slate-200'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs font-medium flex items-start gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span class="mt-0.5 shrink-0">${type === 'success' ? '✅' : type === 'error' ? '⚠️' : '✨'}</span><span class="leading-relaxed">${message}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3600);
+      }
+
+      function formatSeconds(sec) {
+        const total = Math.max(0, Math.floor(Number(sec) || 0));
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function extractYouTubeInfo(rawInput) {
+        if (!rawInput || typeof rawInput !== 'string') return null;
+        const trimmed = rawInput.trim();
+        if (!trimmed) return null;
+
+        // Jika langsung ID 11 karakter YouTube
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+          return { videoId: trimmed, startSec: 0 };
+        }
+
+        let normalized = trimmed;
+        if (!/^https?:\/\//i.test(normalized)) {
+          normalized = 'https://' + normalized;
+        }
+
+        try {
+          const url = new URL(normalized);
+          const host = url.hostname.replace(/^www\./i, '').toLowerCase();
+          let videoId = '';
+
+          if (host === 'youtu.be') {
+            videoId = url.pathname.split('/').filter(Boolean)[0] || '';
+          } else if (host.endsWith('youtube.com')) {
+            if (url.pathname === '/watch') {
+              videoId = url.searchParams.get('v') || '';
+            } else if (url.pathname.startsWith('/shorts/')) {
+              videoId = url.pathname.split('/')[2] || '';
+            } else if (url.pathname.startsWith('/live/')) {
+              videoId = url.pathname.split('/')[2] || '';
+            } else if (url.pathname.startsWith('/embed/')) {
+              videoId = url.pathname.split('/')[2] || '';
+            }
+          }
+
+          if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+
+          // Parse parameter waktu ?t= atau ?start=
+          const tParam = url.searchParams.get('t') || url.searchParams.get('start') || '';
+          let startSec = 0;
+          if (/^\d+$/.test(tParam)) {
+            startSec = parseInt(tParam, 10);
+          } else if (tParam) {
+            const hMatch = tParam.match(/(\d+)h/);
+            const mMatch = tParam.match(/(\d+)m/);
+            const sMatch = tParam.match(/(\d+)s/);
+            startSec = (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0)
+                     + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)
+                     + (sMatch ? parseInt(sMatch[1], 10) : 0);
+          }
+
+          return { videoId, startSec };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function setThumbnailWithFallback(imgEl, videoId) {
+        if (!imgEl || !videoId) return;
+        const fallbacks = [
+          `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+          `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`,
+          `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          `https://i.ytimg.com/vi/${videoId}/0.jpg`
+        ];
+        let idx = 0;
+        imgEl.onerror = () => {
+          idx += 1;
+          if (idx < fallbacks.length) {
+            imgEl.src = fallbacks[idx];
+          }
+        };
+        imgEl.src = fallbacks[0];
+      }
+
+      function flushAllSessionCaches() {
+        state.activeRequestId += 1;
+        if (state.activeAbortController) {
+          try { state.activeAbortController.abort(); } catch (_) {}
+          state.activeAbortController = null;
+        }
+        state.pipelineTimers.forEach(t => clearTimeout(t));
+        state.pipelineTimers = [];
+        stopYouTubeVisualPlayback();
+        try {
+          sessionStorage.clear();
+          localStorage.removeItem('klipvira_cache');
+        } catch (_) {}
+      }
+
+      function initYouTubeIframeApi() {
+        if (window.YT && window.YT.Player) return;
+        if (!document.getElementById('yt-iframe-api-script')) {
+          const tag = document.createElement('script');
+          tag.id = 'yt-iframe-api-script';
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prevReady === 'function') prevReady();
+          if (state.sourceType === 'youtube') {
+            mountYouTubeApiPlayer(state.youtubeVideoId || 'aqz-KE-bpKQ', false);
+          }
+        };
+      }
+
+      // =========================================================================
+      // 4. KONTROL AUDIO TERPADU & STUDIO PREVIEW PLAYER (HANYA SUARA ASLI VIDEO)
+      // =========================================================================
+      function stopPreviewVoiceoverAudio() {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function forceUnmuteYouTubePlayer() {
+        if (!state.ytApiPlayer) return;
+        try {
+          if (state.audioMuted) {
+            if (typeof state.ytApiPlayer.mute === 'function') state.ytApiPlayer.mute();
+          } else {
+            if (typeof state.ytApiPlayer.unMute === 'function') state.ytApiPlayer.unMute();
+            if (typeof state.ytApiPlayer.setVolume === 'function') state.ytApiPlayer.setVolume(state.audioVolume);
+          }
+        } catch (_) {}
+      }
+
+      function applyAudioSettingsToPlayers() {
+        const effectiveVol = state.audioMuted ? 0 : state.audioVolume;
+        const audioBtn = document.getElementById('btnTogglePreviewAudio');
+        const audioLabel = document.getElementById('previewAudioLabel');
+        const volumeValue = document.getElementById('previewVolumeValue');
+
+        stopPreviewVoiceoverAudio();
+
+        if (audioLabel) audioLabel.textContent = state.audioMuted ? 'Suara: OFF' : 'Suara: ON';
+        if (volumeValue) volumeValue.textContent = `${state.audioVolume}%`;
+        if (audioBtn) {
+          audioBtn.className = state.audioMuted
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-semibold text-rose-300 transition shrink-0'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition shrink-0';
+        }
+
+        // Terapkan suara asli ke Video Lokal
+        if (localVideoPlayer) {
+          localVideoPlayer.muted = state.audioMuted;
+          localVideoPlayer.volume = Math.max(0, Math.min(1, effectiveVol / 100));
+          if (!state.audioMuted && state.sourceType === 'local' && !localVideoPlayer.paused) {
+            localVideoPlayer.play().catch(() => {});
+          }
+        }
+
+        // Terapkan suara asli ke YouTube IFrame API Player
+        forceUnmuteYouTubePlayer();
+      }
+
+      function mountYouTubeApiPlayer(videoId, autoPlay = false) {
+        const host = document.getElementById('youtubeApiPlayerHost');
+        if (!host) return;
+
+        if (state.ytApiPlayer && typeof state.ytApiPlayer.destroy === 'function') {
+          try { state.ytApiPlayer.destroy(); } catch (_) {}
+          state.ytApiPlayer = null;
+        }
+        host.innerHTML = '';
+
+        if (!videoId) return;
+
+        const startSec = Math.max(0, Math.floor(state.trimStart));
+        const endSec = Math.max(startSec + 3, Math.floor(state.trimEnd));
+
+        if (window.YT && window.YT.Player) {
+          const targetDiv = document.createElement('div');
+          targetDiv.id = `yt-player-instance-${Date.now()}`;
+          targetDiv.style.width = '100%';
+          targetDiv.style.height = '100%';
+          host.appendChild(targetDiv);
+
+          const playerVars = {
+            autoplay: autoPlay ? 1 : 0,
+            mute: 0,
+            controls: 1,
+            rel: 0,
+            playsinline: 1,
+            modestbranding: 1,
+            enablejsapi: 1,
+            start: startSec,
+            end: endSec
+          };
+          if (window.location.origin && window.location.origin.startsWith('http')) {
+            playerVars.origin = window.location.origin;
+          }
+
+          state.ytApiPlayer = new window.YT.Player(targetDiv.id, {
+            videoId,
+            width: '100%',
+            height: '100%',
+            playerVars,
+            events: {
+              onReady: (ev) => {
+                state.ytEmbedBlocked = false;
+                updateYouTubeWrapperVisibility();
+                forceUnmuteYouTubePlayer();
+                if (autoPlay) {
+                  try {
+                    ev.target.seekTo(startSec, true);
+                    ev.target.playVideo();
+                    setTimeout(forceUnmuteYouTubePlayer, 250);
+                  } catch (_) {}
+                }
+                const syncLabel = document.getElementById('ytAudioSyncLabel');
+                const syncDot = document.getElementById('ytAudioSyncDot');
+                if (syncLabel && syncDot) {
+                  syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                  syncLabel.textContent = autoPlay ? 'Video & Audio Asli YT Aktif' : 'Player Video Siap';
+                }
+              },
+              onStateChange: (ev) => {
+                if (ev.data === window.YT.PlayerState.PLAYING) {
+                  forceUnmuteYouTubePlayer();
+                  const syncLabel = document.getElementById('ytAudioSyncLabel');
+                  const syncDot = document.getElementById('ytAudioSyncDot');
+                  if (syncLabel && syncDot) {
+                    syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+                    syncLabel.textContent = state.audioMuted ? 'Video Diputar (Suara Mute)' : 'Audio Asli Video YT Aktif';
+                  }
+                } else if (ev.data === window.YT.PlayerState.ENDED) {
+                  try {
+                    ev.target.seekTo(Math.max(0, Math.floor(state.trimStart)), true);
+                    ev.target.playVideo();
+                    forceUnmuteYouTubePlayer();
+                  } catch (_) {}
+                }
+              },
+              onError: () => {
+                state.ytEmbedBlocked = true;
+                state.youtubePreviewMode = 'visual';
+                document.getElementById('btnTogglePreviewModeLabel').textContent = 'Mode: Storyboard Visual';
+                updateYouTubeWrapperVisibility();
+                const syncLabel = document.getElementById('ytAudioSyncLabel');
+                const syncDot = document.getElementById('ytAudioSyncDot');
+                if (syncLabel && syncDot) {
+                  syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                  syncLabel.textContent = 'Embed Dibatasi • Klik Tonton di YouTube ↗';
+                }
+                showToast('Pemutar embed dibatasi browser/pemilik video. Klik "Tonton di YouTube ↗" atau unggah file lokal (.mp4) untuk memutar audio asli.', 'info');
+              }
+            }
+          });
+        } else {
+          // Fallback iframe langsung sementara script YouTube IFrame API selesai dimuat
+          const iframe = document.createElement('iframe');
+          iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=${autoPlay ? 1 : 0}&rel=0&playsinline=1&modestbranding=1&start=${startSec}&end=${endSec}`;
+          iframe.title = 'YouTube Video Preview';
+          iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;';
+          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+          iframe.allowFullscreen = true;
+          host.appendChild(iframe);
+        }
+      }
+
+      function updateYouTubeWrapperVisibility() {
+        const showEmbed = state.youtubePreviewMode === 'embed' && !state.ytEmbedBlocked;
+        if (showEmbed) {
+          youtubeCropWrapper.classList.remove('opacity-0', 'pointer-events-none');
+          youtubePosterOverlay.classList.add('opacity-0', 'pointer-events-none');
+        } else {
+          youtubeCropWrapper.classList.add('opacity-0', 'pointer-events-none');
+          youtubePosterOverlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+      }
+
+      function stopYouTubeVisualPlayback() {
+        state.isYoutubePlaying = false;
+        stopPreviewVoiceoverAudio();
+        if (state.ytPlaybackTimer) {
+          clearInterval(state.ytPlaybackTimer);
+          state.ytPlaybackTimer = null;
+        }
+        youtubePosterImg.classList.remove('ken-burns-active');
+        const eq = document.getElementById('ytVisualEqualizer');
+        if (eq) {
+          eq.classList.add('hidden');
+          eq.classList.remove('flex');
+        }
+        const playIcon = document.getElementById('ytStagePlayIcon');
+        if (playIcon) {
+          playIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
+        }
+        if (state.ytApiPlayer && typeof state.ytApiPlayer.pauseVideo === 'function') {
+          try { state.ytApiPlayer.pauseVideo(); } catch (_) {}
+        }
+      }
+
+      function startYouTubeVisualPlayback() {
+        stopYouTubeVisualPlayback();
+        state.isYoutubePlaying = true;
+        const startSec = Math.max(0, Math.floor(state.trimStart));
+        const endSec = Math.max(startSec + 3, Math.floor(state.trimEnd));
+        state.ytCurrentPlaybackSec = startSec;
+
+        youtubePosterImg.classList.add('ken-burns-active');
+        const eq = document.getElementById('ytVisualEqualizer');
+        if (eq) {
+          eq.classList.remove('hidden');
+          eq.classList.add('flex');
+        }
+        const playIcon = document.getElementById('ytStagePlayIcon');
+        if (playIcon) {
+          playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z" />';
+        }
+
+        // Putar audio & video asli dari YouTube IFrame API Player (tanpa suara TTS sintetis)
+        if (state.ytApiPlayer && !state.ytEmbedBlocked && typeof state.ytApiPlayer.seekTo === 'function') {
+          try {
+            applyAudioSettingsToPlayers();
+            state.ytApiPlayer.seekTo(startSec, true);
+            state.ytApiPlayer.playVideo();
+          } catch (_) {}
+        }
+
+        const updateClock = () => {
+          if (state.ytApiPlayer && typeof state.ytApiPlayer.getCurrentTime === 'function') {
+            try {
+              const apiTime = Math.floor(state.ytApiPlayer.getCurrentTime());
+              if (apiTime >= startSec && apiTime <= endSec) {
+                state.ytCurrentPlaybackSec = apiTime;
+              }
+            } catch (_) {}
+          }
+          const total = Math.max(1, endSec - startSec);
+          const elapsed = Math.max(0, state.ytCurrentPlaybackSec - startSec);
+          const pct = Math.min(100, Math.round((elapsed / total) * 100));
+          document.getElementById('ytPlaybackClock').textContent = `${formatSeconds(state.ytCurrentPlaybackSec)} / ${formatSeconds(endSec)}`;
+          document.getElementById('ytPlaybackProgress').style.width = `${pct}%`;
+
+          // Pergantian frame scene YouTube otomatis (1.jpg, 2.jpg, 3.jpg, hqdefault.jpg) mengikuti detik berjalan
+          if (state.youtubeVideoId && state.youtubePreviewMode === 'visual') {
+            const sceneFrames = [
+              `https://i.ytimg.com/vi/${state.youtubeVideoId}/hqdefault.jpg`,
+              `https://i.ytimg.com/vi/${state.youtubeVideoId}/1.jpg`,
+              `https://i.ytimg.com/vi/${state.youtubeVideoId}/2.jpg`,
+              `https://i.ytimg.com/vi/${state.youtubeVideoId}/3.jpg`
+            ];
+            const frameIndex = Math.floor(elapsed / 3) % sceneFrames.length;
+            const nextFrameSrc = sceneFrames[frameIndex];
+            if (youtubePosterImg.dataset.activeScene !== nextFrameSrc) {
+              youtubePosterImg.dataset.activeScene = nextFrameSrc;
+              youtubePosterImg.src = nextFrameSrc;
+            }
+          }
+        };
+
+        updateClock();
+        state.ytPlaybackTimer = setInterval(() => {
+          if (!state.isYoutubePlaying) return;
+          state.ytCurrentPlaybackSec += 1;
+          if (state.ytCurrentPlaybackSec > endSec) {
+            state.ytCurrentPlaybackSec = startSec;
+            if (state.ytApiPlayer && typeof state.ytApiPlayer.seekTo === 'function') {
+              try { state.ytApiPlayer.seekTo(startSec, true); } catch (_) {}
+            }
+          }
+          updateClock();
+        }, 1000);
+      }
+
+      function applyPreviewGeometry() {
+        // 1. Update Class Rasio Stage
+        previewStage.classList.remove('stage-9-16', 'stage-1-1', 'stage-16-9');
+        if (state.aspectRatio === '9:16') previewStage.classList.add('stage-9-16');
+        else if (state.aspectRatio === '1:1') previewStage.classList.add('stage-1-1');
+        else previewStage.classList.add('stage-16-9');
+
+        // 2. Skala proporsional agar seluruh subjek video & kontrol pemutar terlihat jelas tanpa terpotong ekstrem
+        let embedWidthPercent = '100%';
+        let embedHeightPercent = state.aspectRatio === '9:16' ? '64%' : '100%';
+        let posterWidthPercent = '165%';
+
+        if (state.aspectRatio === '1:1') {
+          embedWidthPercent = '100%';
+          embedHeightPercent = '82%';
+          posterWidthPercent = '135%';
+        } else if (state.aspectRatio === '16:9') {
+          embedWidthPercent = '100%';
+          embedHeightPercent = '100%';
+          posterWidthPercent = '100%';
+        }
+
+        const cropShift = `${state.cropX}%`;
+        youtubeCropWrapper.style.width = embedWidthPercent;
+        youtubeCropWrapper.style.height = embedHeightPercent;
+        youtubeCropWrapper.style.transform = `translate(-50%, -50%) translateX(${cropShift})`;
+
+        youtubePosterImg.style.width = posterWidthPercent;
+        youtubePosterImg.style.setProperty('--crop-x', cropShift);
+        if (!state.isYoutubePlaying) {
+          youtubePosterImg.style.transform = `translate(-50%, -50%) translateX(${cropShift})`;
+        }
+
+        // 3. Sinkronisasi Crop X ke Video Lokal
+        const objPosX = Math.max(0, Math.min(100, 50 - state.cropX));
+        localVideoPlayer.style.objectPosition = `${objPosX}% 50%`;
+
+        // 4. Update Safe-Zone & Hook Overlay
+        safeZoneOverlay.style.opacity = state.safeZoneVisible ? '1' : '0';
+        hookOverlayWrapper.style.display = state.showHookOverlay ? 'flex' : 'none';
+        hookOverlayBox.textContent = state.hookText || 'Hook Viral Anda Di Sini';
+        hookOverlayBox.style.fontSize = `${state.hookFontSize}px`;
+
+        const posMap = { top: '14%', center: '44%', bottom: '68%' };
+        hookOverlayWrapper.style.top = posMap[state.hookPosition] || '14%';
+
+        const styleMap = {
+          amber: 'px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-center shadow-xl leading-snug max-w-[92%]',
+          white: 'px-3.5 py-2 rounded-xl bg-white text-slate-950 font-extrabold text-center shadow-xl leading-snug max-w-[92%]',
+          red: 'px-3.5 py-2 rounded-xl bg-rose-600 text-white font-extrabold text-center shadow-xl leading-snug max-w-[92%]',
+          dark: 'px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-white font-extrabold text-center shadow-xl leading-snug max-w-[92%]',
+          cyan: 'px-3.5 py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-center shadow-xl leading-snug max-w-[92%]'
+        };
+        hookOverlayBox.className = styleMap[state.hookStyle] || styleMap.amber;
+
+        // 5. Update Label Timestamp & Badge
+        const startStr = formatSeconds(state.trimStart);
+        const endStr = formatSeconds(state.trimEnd);
+        const dur = Math.max(1, Math.floor(state.trimEnd - state.trimStart));
+        document.getElementById('clipDurationBadge').textContent = `Durasi: ${dur} detik`;
+        document.getElementById('posterSegmentBadge').textContent = `KLIP ${startStr} - ${endStr}`;
+        document.getElementById('ytPlaybackClock').textContent = `${startStr} / ${endStr}`;
+        document.getElementById('activeClipBadge').textContent = `Klip #${state.selectedClipIndex + 1} • ${startStr} - ${endStr}`;
+      }
+
+      function loadYouTubeIntoStudio(autoPlaySegment = false) {
+        state.sourceType = 'youtube';
+        localPreviewContainer.classList.add('hidden');
+        youtubePreviewContainer.classList.remove('hidden');
+
+        if (!localVideoPlayer.paused) {
+          localVideoPlayer.pause();
+        }
+
+        const videoId = state.youtubeVideoId || 'aqz-KE-bpKQ';
+        setThumbnailWithFallback(youtubePosterImg, videoId);
+        if (youtubeAmbientBgImg) {
+          youtubeAmbientBgImg.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+        }
+        btnPreviewOpenYoutube.href = `https://www.youtube.com/watch?v=${videoId}&t=${Math.max(0, Math.floor(state.trimStart))}s`;
+
+        mountYouTubeApiPlayer(videoId, autoPlaySegment);
+        updateYouTubeWrapperVisibility();
+
+        if (state.youtubePreviewMode === 'embed' && !state.ytEmbedBlocked) {
+          stopYouTubeVisualPlayback();
+          if (autoPlaySegment) {
+            state.audioMuted = false;
+            applyAudioSettingsToPlayers();
+          }
+        } else if (autoPlaySegment) {
+          startYouTubeVisualPlayback();
+        } else {
+          stopYouTubeVisualPlayback();
+        }
+
+        applyPreviewGeometry();
+      }
+
+      function loadLocalVideoIntoStudio(autoPlay = true) {
+        state.sourceType = 'local';
+        stopYouTubeVisualPlayback();
+        youtubePreviewContainer.classList.add('hidden');
+        localPreviewContainer.classList.remove('hidden');
+
+        if (state.localObjectUrl) {
+          if (localVideoPlayer.src !== state.localObjectUrl) {
+            localVideoPlayer.src = state.localObjectUrl;
+          }
+          localVideoPlayer.currentTime = Math.max(0, state.trimStart);
+          applyAudioSettingsToPlayers();
+          if (autoPlay) {
+            localVideoPlayer.play().then(() => {
+              document.getElementById('localPlayIcon').textContent = '⏸';
+              document.getElementById('localPlayLabel').textContent = 'Pause';
+            }).catch(() => {
+              document.getElementById('localPlayIcon').textContent = '▶';
+              document.getElementById('localPlayLabel').textContent = 'Play';
+            });
+          }
+        }
+        applyPreviewGeometry();
+      }
+
+      // =========================================================================
+      // 5. GENERATOR KONTEN AI (5 POTONGAN VIRAL, 5 AUTO-HOOK & CAPTION)
+      // =========================================================================
+      function generateDynamicAIContent() {
+        const title = state.videoTitle || 'Video Pilihan';
+        const context = (videoContextInput.value || state.videoContext || '').trim();
+        state.videoContext = context;
+        const maxDur = state.sourceType === 'local' ? Math.max(30, Math.floor(state.localDuration)) : 540;
+
+        // Ekstrak kata kunci topik dari judul & konteks
+        const combinedTopic = `${title} ${context}`.replace(/[^\w\s-]/g, ' ').trim();
+        const words = combinedTopic.split(/\s+/).filter(w => w.length > 3);
+        const topicFocus = words.slice(0, 4).join(' ') || 'Strategi Konten Viral';
+        const shortTitle = title.length > 48 ? title.slice(0, 48) + '...' : title;
+
+        const baseStep = Math.max(12, Math.floor(maxDur / 6));
+
+        state.clips = [
+          {
+            id: 1,
+            title: `Klimaks Utama: ${shortTitle}`,
+            start: Math.min(maxDur - 20, Math.max(5, Math.floor(baseStep * 0.6))),
+            end: Math.min(maxDur, Math.max(25, Math.floor(baseStep * 0.6) + 30)),
+            viralScore: 96,
+            retention: 94,
+            emotion: 97,
+            shareability: 95,
+            reason: `Lonjakan intensitas narasi & poin inti paling mengejutkan dari "${shortTitle}" yang memicu penonton menonton sampai habis.`,
+            hook: `90% Orang Melewatkan Detail Penting di "${topicFocus}" Ini!`,
+            transcript: `"Kebanyakan orang fokus pada hal yang salah saat membahas ${topicFocus}, padahal kunci utamanya justru ada di bagian ini..."`
+          },
+          {
+            id: 2,
+            title: `Fakta Kontroversial & Plot Twist`,
+            start: Math.min(maxDur - 20, Math.floor(baseStep * 1.8)),
+            end: Math.min(maxDur, Math.floor(baseStep * 1.8) + 28),
+            viralScore: 92,
+            retention: 90,
+            emotion: 93,
+            shareability: 91,
+            reason: 'Pernyataan tegas yang mematahkan asumsi umum audiens, sangat efektif memancing komentar pro dan kontra.',
+            hook: `Jangan Percaya Mitos Soal ${topicFocus} Sebelum Lihat Bukti Ini!`,
+            transcript: `"Dulu saya juga mengira cara lama masih berhasil, sampai akhirnya data membuktikan sebaliknya dalam hitungan hari..."`
+          },
+          {
+            id: 3,
+            title: `Langkah Praktis & Rahasia Eksekusi`,
+            start: Math.min(maxDur - 20, Math.floor(baseStep * 2.9)),
+            end: Math.min(maxDur, Math.floor(baseStep * 2.9) + 32),
+            viralScore: 89,
+            retention: 91,
+            emotion: 85,
+            shareability: 94,
+            reason: 'Segmen tutorial padat bernilai tinggi (high-save value) yang membuat penonton menyimpan dan membagikan video.',
+            hook: `Simpan Video Ini! Cara Tercepat Kuasai ${topicFocus} Tanpa Ribet.`,
+            transcript: `"Cukup terapkan tiga langkah sederhana ini secara berurutan dan lihat perbedaannya langsung pada hasil Anda..."`
+          },
+          {
+            id: 4,
+            title: `Cerita Emosional & Titik Balik`,
+            start: Math.min(maxDur - 20, Math.floor(baseStep * 4.0)),
+            end: Math.min(maxDur, Math.floor(baseStep * 4.0) + 25),
+            viralScore: 86,
+            retention: 88,
+            emotion: 92,
+            shareability: 84,
+            reason: 'Momen storytelling personal yang membangun koneksi emosional kuat dalam 15 detik pertama.',
+            hook: `Momen Paling Menentukan di Balik "${shortTitle}"!`,
+            transcript: `"Di titik itulah semuanya berubah total—tidak ada yang menyangka keputusan kecil ini berdampak sebesar sekarang..."`
+          },
+          {
+            id: 5,
+            title: `Kesimpulan Tajam & Call-to-Action`,
+            start: Math.min(maxDur - 15, Math.floor(baseStep * 5.0)),
+            end: Math.min(maxDur, Math.floor(baseStep * 5.0) + 20),
+            viralScore: 83,
+            retention: 85,
+            emotion: 82,
+            shareability: 86,
+            reason: 'Rangkuman singkat 20 detik berdurasi cepat yang ideal untuk loop otomatis di TikTok dan Reels.',
+            hook: `3 Detik Penentu! Wajib Tahu Ini Tentang ${topicFocus}.`,
+            transcript: `"Jadi kalau Anda hanya bisa mengingat satu hal dari seluruh pembahasan ini, pastikan Anda mencatat poin terakhir ini..."`
+          }
+        ];
+
+        state.hooks = [
+          {
+            score: 97,
+            strategy: 'Curiosity Gap',
+            onScreen: `90% Orang Melewatkan Detail Penting di "${topicFocus}" Ini!`,
+            spoken: `"Berhenti scroll sebentar! Kalau kamu sering bahas ${topicFocus}, bagian dari ${shortTitle} ini bakal mengubah cara pandangmu..."`
+          },
+          {
+            score: 94,
+            strategy: 'Kontroversial',
+            onScreen: `Berhenti Lakukan Kesalahan Fatal Ini di ${topicFocus}!`,
+            spoken: `"Jujur saja, hampir semua pemula terjebak di kesalahan yang sama. Lihat apa yang sebenarnya terjadi di video ini..."`
+          },
+          {
+            score: 91,
+            strategy: 'Rahasia / Hacks',
+            onScreen: `Rahasia di Balik "${shortTitle}" yang Jarang Dibahas!`,
+            spoken: `"Ini dia trik yang jarang dibagikan secara terbuka, padahal efeknya langsung terasa sejak percobaan pertama..."`
+          },
+          {
+            score: 88,
+            strategy: 'Storytelling',
+            onScreen: `Awalnya Diremehkan, Tapi Lihat Hasil Akhirnya!`,
+            spoken: `"Nggak ada yang menyangka momen di ${shortTitle} ini bakal berujung seperti ini. Perhatikan detik-detik krusialnya..."`
+          },
+          {
+            score: 86,
+            strategy: 'FOMO / Urgensi',
+            onScreen: `Wajib Simpan Sebelum Terlambat! Poin Emas ${topicFocus}.`,
+            spoken: `"Save dulu video ini sebelum tenggelam di FYP, karena poin terakhirnya paling sering dicari..."`
+          }
+        ];
+
+        // Set klip #1 aktif secara otomatis
+        const firstClip = state.clips[0];
+        state.selectedClipIndex = 0;
+        state.trimStart = firstClip.start;
+        state.trimEnd = firstClip.end;
+        state.hookText = state.hooks[0].onScreen;
+
+        document.getElementById('trimStartInput').value = state.trimStart;
+        document.getElementById('trimEndInput').value = state.trimEnd;
+        document.getElementById('hookOverlayTextInput').value = state.hookText;
+
+        // Update Caption & Hashtag
+        document.getElementById('socialCaptionOutput').value =
+          `${state.hooks[0].onScreen}\n\nCuplikan terbaik dari "${title}". Bagian mana yang paling relate menurut kamu? Tulis di kolom komentar & save biar nggak hilang! 👇🔥`;
+        const tagSlug = words.slice(0, 3).map(w => '#' + w.toLowerCase().replace(/[^a-z0-9]/g, '')).join(' ');
+        document.getElementById('socialHashtagsOutput').value = `${tagSlug} #fyp #viralindonesia #kontenkreator #reels #shorts`;
+
+        renderViralClipsGrid();
+        renderHookVariations();
+        renderSegmentsList();
+        applyPreviewGeometry();
+      }
+
+      // =========================================================================
+      // 6. RENDER UI KOMPONEN (KLIP VIRAL, AUTO-HOOK, SEGMEN)
+      // =========================================================================
+      function renderViralClipsGrid() {
+        const grid = document.getElementById('viralClipsGrid');
+        if (!grid) return;
+
+        const sorted = [...state.clips].sort((a, b) => {
+          return state.sortBy === 'score' ? b.viralScore - a.viralScore : a.start - b.start;
+        });
+
+        const thumbUrl = state.youtubeVideoId
+          ? `https://i.ytimg.com/vi/${state.youtubeVideoId}/hqdefault.jpg`
+          : 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg';
+
+        grid.innerHTML = sorted.map((clip) => {
+          const origIdx = state.clips.findIndex(c => c.id === clip.id);
+          const isSelected = origIdx === state.selectedClipIndex;
+          const scoreColor = clip.viralScore >= 90 ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40' : 'text-brand-300 bg-brand-500/15 border-brand-500/40';
+
+          return `
+            <article class="rounded-2xl bg-surface-950 border ${isSelected ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-800 hover:border-slate-700'} p-3.5 flex flex-col justify-between gap-3 transition-all">
+              <div class="space-y-2.5">
+                <!-- Thumbnail Frame 9:16 + Badge Skor -->
+                <div class="relative h-32 rounded-xl overflow-hidden bg-slate-900 border border-slate-800">
+                  <img src="${thumbUrl}" alt="${clip.title}" class="w-full h-full object-cover opacity-85" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-black/75 text-white border border-white/15">
+                    ${formatSeconds(clip.start)} - ${formatSeconds(clip.end)}
+                  </span>
+                  <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-mono font-extrabold border ${scoreColor}">
+                    ⚡ ${clip.viralScore}/100
+                  </span>
+                  <p class="absolute bottom-2 left-2.5 right-2.5 text-[11px] font-bold text-white line-clamp-2 leading-snug">
+                    ${clip.title}
+                  </p>
+                </div>
+
+                <!-- 3 Metrik Retensi -->
+                <div class="space-y-1 text-[10px]">
+                  <div class="flex items-center justify-between text-slate-400">
+                    <span>Retensi Awal</span>
+                    <span class="font-mono text-slate-200 font-semibold">${clip.retention}%</span>
+                  </div>
+                  <div class="w-full h-1 rounded-full bg-surface-800 overflow-hidden">
+                    <div class="h-full bg-brand-500 rounded-full" style="width: ${clip.retention}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-slate-400 pt-0.5">
+                    <span>Potensi FYP / Share</span>
+                    <span class="font-mono text-emerald-400 font-semibold">${clip.shareability}%</span>
+                  </div>
+                  <div class="w-full h-1 rounded-full bg-surface-800 overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${clip.shareability}%"></div>
+                  </div>
+                </div>
+
+                <!-- Momen Viral & Analisis -->
+                <p class="text-[11px] text-slate-400 leading-relaxed line-clamp-3 bg-surface-900/90 p-2 rounded-lg border border-slate-800/80">
+                  ${clip.reason}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5 pt-1">
+                <button type="button" data-clip-idx="${origIdx}" class="btn-load-clip-preview flex-1 py-2 px-2.5 rounded-xl ${isSelected ? 'bg-brand-600 text-white' : 'bg-surface-800 hover:bg-brand-600 text-slate-200 hover:text-white'} text-[11px] font-bold transition">
+                  ${isSelected ? 'Aktif di Preview' : 'Muat ke Preview'}
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.btn-load-clip-preview').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.clipIdx, 10);
+            const clip = state.clips[idx];
+            if (!clip) return;
+            state.selectedClipIndex = idx;
+            state.trimStart = clip.start;
+            state.trimEnd = clip.end;
+            state.hookText = clip.hook;
+            document.getElementById('trimStartInput').value = clip.start;
+            document.getElementById('trimEndInput').value = clip.end;
+            document.getElementById('hookOverlayTextInput').value = clip.hook;
+
+            renderViralClipsGrid();
+            if (state.sourceType === 'local' && state.localObjectUrl) {
+              loadLocalVideoIntoStudio(true);
+            } else {
+              loadYouTubeIntoStudio(true);
+            }
+            showToast(`Memuat Klip #${clip.id} (${formatSeconds(clip.start)} - ${formatSeconds(clip.end)}) ke Studio Preview.`, 'success');
+          });
+        });
+      }
+
+      function renderHookVariations() {
+        const list = document.getElementById('hookVariationsList');
+        if (!list) return;
+
+        list.innerHTML = state.hooks.map((h, i) => {
+          const isApplied = state.hookText === h.onScreen;
+          return `
+            <div data-hook-idx="${i}" class="hook-card cursor-pointer p-3 rounded-xl bg-surface-950 border ${isApplied ? 'border-brand-500 bg-brand-500/5' : 'border-slate-800 hover:border-slate-700'} space-y-1.5 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-accent-500/15 text-accent-300 border border-accent-500/30">
+                  ${h.strategy}
+                </span>
+                <span class="font-mono text-[11px] font-bold text-emerald-400">Skor ${h.score}/100</span>
+              </div>
+              <p class="text-xs font-bold text-white leading-snug">"${h.onScreen}"</p>
+              <p class="text-[11px] text-slate-400 italic leading-relaxed">🎙️ ${h.spoken}</p>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.hook-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const idx = parseInt(card.dataset.hookIdx, 10);
+            const selected = state.hooks[idx];
+            if (!selected) return;
+            state.hookText = selected.onScreen;
+            document.getElementById('hookOverlayTextInput').value = selected.onScreen;
+            applyPreviewGeometry();
+            renderHookVariations();
+            showToast(`Hook "${selected.strategy}" diterapkan ke layar preview!`, 'success');
+          });
+        });
+      }
+
+      function renderSegmentsList() {
+        const list = document.getElementById('segmentsTranscriptList');
+        if (!list) return;
+
+        list.innerHTML = state.clips.map((c, idx) => `
+          <div class="p-3 rounded-xl bg-surface-950 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-brand-400">${formatSeconds(c.start)} — ${formatSeconds(c.end)}</span>
+              <button type="button" data-seg-idx="${idx}" class="btn-apply-seg text-[11px] font-semibold text-emerald-400 hover:underline">Pakai Timestamp →</button>
+            </div>
+            <p class="text-xs font-semibold text-white">${c.title}</p>
+            <p class="text-[11px] text-slate-400 leading-relaxed">${c.transcript}</p>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.btn-apply-seg').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.segIdx, 10);
+            const c = state.clips[idx];
+            if (!c) return;
+            state.selectedClipIndex = idx;
+            state.trimStart = c.start;
+            state.trimEnd = c.end;
+            document.getElementById('trimStartInput').value = c.start;
+            document.getElementById('trimEndInput').value = c.end;
+            if (state.sourceType === 'local' && state.localObjectUrl) loadLocalVideoIntoStudio(true);
+            else loadYouTubeIntoStudio(true);
+            showToast(`Timestamp ${formatSeconds(c.start)} - ${formatSeconds(c.end)} diterapkan.`, 'info');
+          });
+        });
+      }
+
+      // =========================================================================
+      // 7. PIPELINE PEMROSESAN VIDEO & PENGAMBILAN METADATA YOUTUBE ASLI
+      // =========================================================================
+      async function fetchYouTubeMetadata(videoId, requestId) {
+        const controller = new AbortController();
+        state.activeAbortController = controller;
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+        try {
+          const targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
+          const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(targetUrl)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (requestId !== state.activeRequestId) return;
+
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.title) {
+              state.videoTitle = data.title;
+              state.videoChannel = data.author_name || 'YouTube Creator';
+              ytVerifyText.textContent = `ID: ${videoId} • "${state.videoTitle}" (${state.videoChannel})`;
+              document.getElementById('metaSourceType').textContent = state.videoChannel;
+              return;
+            }
+          }
+        } catch (_) {
+          clearTimeout(timeoutId);
+        }
+
+        if (requestId === state.activeRequestId) {
+          state.videoTitle = `Video YouTube (${videoId})`;
+          state.videoChannel = 'YouTube Stream';
+          ytVerifyText.textContent = `ID Aktif: ${videoId} • Siap Diputar & Dipotong`;
+          document.getElementById('metaSourceType').textContent = `YT • ${videoId}`;
+        }
+      }
+
+      function runProcessingPipeline(onComplete) {
+        const badge = document.getElementById('pipelineStatusBadge');
+        const stepLabel = document.getElementById('pipelineStepLabel');
+        const pctLabel = document.getElementById('pipelinePercentLabel');
+        const bar = document.getElementById('pipelineProgressBar');
+        const logEl = document.getElementById('pipelineActivityLog');
+
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 animate-pulse';
+        badge.textContent = 'Memproses...';
+
+        const steps = [
+          { pct: 25, text: '01/04 • Mengekstrak stream video & metadata...', log: '[AI-LOG] Stream video terhubung & resolusi terverifikasi.' },
+          { pct: 55, text: '02/04 • Memindai ritme audio & pola narasi...', log: '[AI-LOG] Transkrip & puncak intonasi suara dipetakan.' },
+          { pct: 82, text: '03/04 • Mendeteksi 5 momen klimaks berpotensi viral...', log: '[AI-LOG] Skor retensi & probabilitas FYP dihitung.' },
+          { pct: 100, text: 'Pipeline selesai • 5 segmen viral terdeteksi', log: '[AI-LOG] Selesai: Video siap diputar di Studio Preview!' }
+        ];
+
+        steps.forEach((st, i) => {
+          const t = setTimeout(() => {
+            stepLabel.textContent = st.text;
+            pctLabel.textContent = `${st.pct}%`;
+            bar.style.width = `${st.pct}%`;
+            logEl.textContent = st.log;
+
+            if (st.pct === 100) {
+              badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+              badge.textContent = 'Siap Diputar';
+              if (typeof onComplete === 'function') onComplete();
+            }
+          }, (i + 1) * 260);
+          state.pipelineTimers.push(t);
+        });
+      }
+
+      async function handleProcessYouTubeLink(autoPlay = true) {
+        const raw = youtubeUrlInput.value;
+        const parsed = extractYouTubeInfo(raw);
+
+        if (!parsed) {
+          ytVerifyDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
+          ytVerifyText.textContent = 'Link YouTube tidak valid. Contoh: https://www.youtube.com/watch?v=...';
+          showToast('Masukkan link YouTube yang valid terlebih dahulu.', 'error');
+          youtubeUrlInput.focus();
+          return;
+        }
+
+        flushAllSessionCaches();
+        const reqId = state.activeRequestId;
+
+        state.sourceType = 'youtube';
+        state.youtubeUrl = raw.trim();
+        state.youtubeVideoId = parsed.videoId;
+        state.ytEmbedBlocked = false;
+
+        ytVerifyDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0';
+        ytVerifyText.textContent = `Memuat Video ID: ${parsed.videoId}...`;
+        btnOpenOriginalYt.href = `https://www.youtube.com/watch?v=${parsed.videoId}`;
+        btnOpenOriginalYt.classList.remove('hidden');
+
+        document.getElementById('metaSourceType').textContent = `YT • ${parsed.videoId}`;
+        document.getElementById('metaDurationRes').textContent = 'Auto • 1080p HD';
+
+        await fetchYouTubeMetadata(parsed.videoId, reqId);
+        if (reqId !== state.activeRequestId) return;
+
+        runProcessingPipeline(() => {
+          generateDynamicAIContent();
+          if (parsed.startSec > 0) {
+            state.trimStart = parsed.startSec;
+            state.trimEnd = parsed.startSec + 30;
+            document.getElementById('trimStartInput').value = state.trimStart;
+            document.getElementById('trimEndInput').value = state.trimEnd;
+          }
+          loadYouTubeIntoStudio(autoPlay);
+          showToast(`Video "${state.videoTitle}" berhasil dimuat ke Studio Preview!`, 'success');
+        });
+      }
+
+      function handleLocalVideoFile(file) {
+        if (!file) return;
+        flushAllSessionCaches();
+
+        if (state.localObjectUrl) {
+          try { URL.revokeObjectURL(state.localObjectUrl); } catch (_) {}
+        }
+
+        state.sourceType = 'local';
+        state.localFile = file;
+        state.localObjectUrl = URL.createObjectURL(file);
+        state.videoTitle = file.name.replace(/\.[^/.]+$/, '');
+        state.videoChannel = 'Upload Lokal';
+
+        const badge = document.getElementById('localFileInfoBadge');
+        const nameDisplay = document.getElementById('localFileNameDisplay');
+        badge.classList.remove('hidden');
+        nameDisplay.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`;
+
+        localVideoPlayer.src = state.localObjectUrl;
+        localVideoPlayer.onloadedmetadata = () => {
+          state.localDuration = Math.max(10, Math.floor(localVideoPlayer.duration || 60));
+          const w = localVideoPlayer.videoWidth || 1920;
+          const h = localVideoPlayer.videoHeight || 1080;
+          state.localResolution = `${w}x${h}`;
+
+          document.getElementById('metaSourceType').textContent = 'File Lokal';
+          document.getElementById('metaDurationRes').textContent = `${formatSeconds(state.localDuration)} • ${state.localResolution}`;
+
+          runProcessingPipeline(() => {
+            generateDynamicAIContent();
+            loadLocalVideoIntoStudio(true);
+            showToast(`File "${file.name}" siap diputar & dipotong!`, 'success');
+          });
+        };
+      }
+
+      // =========================================================================
+      // 8. EVENT LISTENERS INTERAKSI PENGGUNA
+      // =========================================================================
+      // Tab Sumber Video: Link YouTube vs Upload Lokal
+      const tabSourceYoutube = document.getElementById('tabSourceYoutube');
+      const tabSourceLocal = document.getElementById('tabSourceLocal');
+      const panelSourceYoutube = document.getElementById('panelSourceYoutube');
+      const panelSourceLocal = document.getElementById('panelSourceLocal');
+
+      tabSourceYoutube.addEventListener('click', () => {
+        state.sourceType = 'youtube';
+        tabSourceYoutube.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow transition-all';
+        tabSourceLocal.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
+        panelSourceYoutube.classList.remove('hidden');
+        panelSourceLocal.classList.add('hidden');
+        loadYouTubeIntoStudio(false);
+      });
+
+      tabSourceLocal.addEventListener('click', () => {
+        state.sourceType = 'local';
+        tabSourceLocal.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow transition-all';
+        tabSourceYoutube.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
+        panelSourceLocal.classList.remove('hidden');
+        panelSourceYoutube.classList.add('hidden');
+        if (state.localObjectUrl) {
+          loadLocalVideoIntoStudio(true);
+        }
+      });
+
+      // Input Link YouTube: Paste, Enter, Tempel, Hapus, Muat & Proses
+      youtubeUrlInput.addEventListener('paste', () => {
+        setTimeout(() => {
+          if (extractYouTubeInfo(youtubeUrlInput.value)) {
+            handleProcessYouTubeLink(true);
+          }
+        }, 40);
+      });
+
+      youtubeUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleProcessYouTubeLink(true);
+        }
+      });
+
+      document.getElementById('btnPasteYoutube').addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            youtubeUrlInput.value = text.trim();
+            handleProcessYouTubeLink(true);
+          } else {
+            showToast('Clipboard kosong.', 'info');
+          }
+        } catch (_) {
+          youtubeUrlInput.focus();
+          showToast('Silakan tekan Ctrl+V / Tempel langsung di kolom URL.', 'info');
+        }
+      });
+
+      document.getElementById('btnClearYoutube').addEventListener('click', () => {
+        flushAllSessionCaches();
+        youtubeUrlInput.value = '';
+        state.youtubeUrl = '';
+        state.youtubeVideoId = '';
+        ytVerifyDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+        ytVerifyText.textContent = 'Link dihapus • Tempel URL YouTube baru di atas';
+        btnOpenOriginalYt.classList.add('hidden');
+        youtubeUrlInput.focus();
+      });
+
+      document.getElementById('btnLoadAndProcess').addEventListener('click', () => {
+        if (state.sourceType === 'local') {
+          if (state.localFile) {
+            handleLocalVideoFile(state.localFile);
+          } else {
+            document.getElementById('localVideoInput').click();
+          }
+        } else {
+          handleProcessYouTubeLink(true);
+        }
+      });
+
+      document.getElementById('btnReprocessVideo').addEventListener('click', () => {
+        if (state.sourceType === 'local' && state.localFile) {
+          handleLocalVideoFile(state.localFile);
+        } else if (youtubeUrlInput.value.trim()) {
+          handleProcessYouTubeLink(true);
+        } else {
+          runProcessingPipeline(() => {
+            generateDynamicAIContent();
+            showToast('Analisis AI & skor viral berhasil diperbarui!', 'success');
+          });
+        }
+      });
+
+      // Upload Lokal Drag & Drop + File Picker
+      const localDropzone = document.getElementById('localDropzone');
+      const localVideoInput = document.getElementById('localVideoInput');
+
+      localDropzone.addEventListener('click', () => localVideoInput.click());
+      localVideoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleLocalVideoFile(e.target.files[0]);
+        }
+      });
+
+      localDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        localDropzone.classList.add('border-brand-500', 'bg-brand-500/10');
+      });
+      localDropzone.addEventListener('dragleave', () => {
+        localDropzone.classList.remove('border-brand-500', 'bg-brand-500/10');
+      });
+      localDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        localDropzone.classList.remove('border-brand-500', 'bg-brand-500/10');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleLocalVideoFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Filter Urutan Klip Viral
+      const sortClipsByScore = document.getElementById('sortClipsByScore');
+      const sortClipsByTime = document.getElementById('sortClipsByTime');
+      sortClipsByScore.addEventListener('click', () => {
+        state.sortBy = 'score';
+        sortClipsByScore.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white transition';
+        sortClipsByTime.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        renderViralClipsGrid();
+      });
+      sortClipsByTime.addEventListener('click', () => {
+        state.sortBy = 'time';
+        sortClipsByTime.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white transition';
+        sortClipsByScore.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        renderViralClipsGrid();
+      });
+
+      // Tabs AI Auto-Hook Generator
+      const tabHookVariations = document.getElementById('tabHookVariations');
+      const tabClipSegments = document.getElementById('tabClipSegments');
+      const tabCaptionHashtag = document.getElementById('tabCaptionHashtag');
+      const panelHookVariations = document.getElementById('panelHookVariations');
+      const panelClipSegments = document.getElementById('panelClipSegments');
+      const panelCaptionHashtag = document.getElementById('panelCaptionHashtag');
+
+      function switchHookTab(activeTab) {
+        [tabHookVariations, tabClipSegments, tabCaptionHashtag].forEach(t => {
+          t.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        });
+        [panelHookVariations, panelClipSegments, panelCaptionHashtag].forEach(p => p.classList.add('hidden'));
+
+        if (activeTab === 'hooks') {
+          tabHookVariations.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-surface-800 text-white shadow transition';
+          panelHookVariations.classList.remove('hidden');
+        } else if (activeTab === 'segments') {
+          tabClipSegments.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-surface-800 text-white shadow transition';
+          panelClipSegments.classList.remove('hidden');
+        } else {
+          tabCaptionHashtag.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-surface-800 text-white shadow transition';
+          panelCaptionHashtag.classList.remove('hidden');
+        }
+      }
+
+      tabHookVariations.addEventListener('click', () => switchHookTab('hooks'));
+      tabClipSegments.addEventListener('click', () => switchHookTab('segments'));
+      tabCaptionHashtag.addEventListener('click', () => switchHookTab('caption'));
+
+      document.getElementById('btnGenerateHooks').addEventListener('click', () => {
+        generateDynamicAIContent();
+        showToast('5 Variasi Auto-Hook & Potongan Viral berhasil dibuat ulang!', 'success');
+      });
+
+      // Studio Preview Controls: Aspect Ratio, Safe-Zone, Audio, Mode Switcher
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.aspectRatio = btn.dataset.ratio;
+          document.querySelectorAll('.ratio-btn').forEach(b => {
+            b.className = b === btn
+              ? 'ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-600 text-white transition'
+              : 'ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+          });
+          applyPreviewGeometry();
+        });
+      });
+
+      const btnToggleSafeZone = document.getElementById('btnToggleSafeZone');
+      btnToggleSafeZone.addEventListener('click', () => {
+        state.safeZoneVisible = !state.safeZoneVisible;
+        btnToggleSafeZone.textContent = state.safeZoneVisible ? 'Safe-Zone: ON' : 'Safe-Zone: OFF';
+        applyPreviewGeometry();
+      });
+
+      // Kontrol Audio Terpadu
+      document.getElementById('btnTogglePreviewAudio').addEventListener('click', () => {
+        state.audioMuted = !state.audioMuted;
+        applyAudioSettingsToPlayers();
+        if (!state.audioMuted) {
+          if (state.sourceType === 'local' && state.localObjectUrl) {
+            localVideoPlayer.play().catch(() => {});
+          } else if (state.ytApiPlayer) {
+            try {
+              state.ytApiPlayer.unMute();
+              state.ytApiPlayer.setVolume(state.audioVolume);
+              state.ytApiPlayer.playVideo();
+            } catch (_) {}
+          }
+          showToast(`Suara preview diaktifkan (${state.audioVolume}%).`, 'success');
+        } else {
+          showToast('Suara preview dimatikan (Mute).', 'info');
+        }
+      });
+
+      document.getElementById('previewVolumeSlider').addEventListener('input', (e) => {
+        state.audioVolume = parseInt(e.target.value, 10) || 0;
+        if (state.audioVolume > 0 && state.audioMuted) {
+          state.audioMuted = false;
+        }
+        applyAudioSettingsToPlayers();
+      });
+
+      // Sakelar Mode Preview: Player Video Langsung <-> Storyboard Visual
+      document.getElementById('btnTogglePreviewMode').addEventListener('click', () => {
+        state.youtubePreviewMode = state.youtubePreviewMode === 'embed' ? 'visual' : 'embed';
+        state.ytEmbedBlocked = false;
+        const label = document.getElementById('btnTogglePreviewModeLabel');
+        if (state.youtubePreviewMode === 'embed') {
+          label.textContent = 'Mode: Player Video';
+          loadYouTubeIntoStudio(true);
+          showToast('Beralih ke Mode Player Video Langsung.', 'info');
+        } else {
+          label.textContent = 'Mode: Storyboard Visual';
+          loadYouTubeIntoStudio(true);
+          showToast('Beralih ke Mode Storyboard Visual + Audio Sync.', 'info');
+        }
+      });
+
+      document.getElementById('btnReloadPlayer').addEventListener('click', () => {
+        if (state.sourceType === 'local' && state.localObjectUrl) {
+          loadLocalVideoIntoStudio(true);
+        } else {
+          loadYouTubeIntoStudio(true);
+        }
+        showToast('Player Studio Preview dimuat ulang.', 'info');
+      });
+
+      // Overlay Play Button di Storyboard YouTube
+      youtubePosterOverlay.addEventListener('click', () => {
+        if (state.isYoutubePlaying) {
+          stopYouTubeVisualPlayback();
+        } else {
+          state.audioMuted = false;
+          applyAudioSettingsToPlayers();
+          startYouTubeVisualPlayback();
+        }
+      });
+
+      // Local Video Play/Pause & Loop Enforcement
+      document.getElementById('btnToggleLocalPlay').addEventListener('click', () => {
+        if (!state.localObjectUrl) return;
+        if (localVideoPlayer.paused) {
+          state.audioMuted = false;
+          applyAudioSettingsToPlayers();
+          localVideoPlayer.play();
+          document.getElementById('localPlayIcon').textContent = '⏸';
+          document.getElementById('localPlayLabel').textContent = 'Pause';
+        } else {
+          localVideoPlayer.pause();
+          document.getElementById('localPlayIcon').textContent = '▶';
+          document.getElementById('localPlayLabel').textContent = 'Play';
+        }
+      });
+
+      localVideoPlayer.addEventListener('timeupdate', () => {
+        if (localVideoPlayer.currentTime >= state.trimEnd) {
+          localVideoPlayer.currentTime = state.trimStart;
+        }
+      });
+
+      // Crop X Slider & Reset
+      const cropXSlider = document.getElementById('cropXSlider');
+      cropXSlider.addEventListener('input', () => {
+        state.cropX = parseInt(cropXSlider.value, 10) || 0;
+        const dir = state.cropX === 0 ? 'Tengah' : state.cropX < 0 ? 'Kiri' : 'Kanan';
+        document.getElementById('cropXValueLabel').textContent = `${state.cropX}% (${dir})`;
+        applyPreviewGeometry();
+      });
+
+      document.getElementById('btnResetCropX').addEventListener('click', () => {
+        state.cropX = 0;
+        cropXSlider.value = 0;
+        document.getElementById('cropXValueLabel').textContent = '0% (Tengah)';
+        applyPreviewGeometry();
+      });
+
+      // Trim Start & End Inputs + Presets + Putar Klip Loop
+      const trimStartInput = document.getElementById('trimStartInput');
+      const trimEndInput = document.getElementById('trimEndInput');
+
+      trimStartInput.addEventListener('change', () => {
+        state.trimStart = Math.max(0, parseInt(trimStartInput.value, 10) || 0);
+        if (state.trimEnd <= state.trimStart) {
+          state.trimEnd = state.trimStart + 15;
+          trimEndInput.value = state.trimEnd;
+        }
+        applyPreviewGeometry();
+      });
+
+      trimEndInput.addEventListener('change', () => {
+        state.trimEnd = Math.max(state.trimStart + 3, parseInt(trimEndInput.value, 10) || 15);
+        trimEndInput.value = state.trimEnd;
+        applyPreviewGeometry();
+      });
+
+      document.querySelectorAll('.duration-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = parseInt(btn.dataset.preset, 10) || 30;
+          state.trimEnd = state.trimStart + preset;
+          trimEndInput.value = state.trimEnd;
+          document.querySelectorAll('.duration-preset-btn').forEach(b => {
+            b.className = b === btn
+              ? 'duration-preset-btn px-2.5 py-1 rounded-lg bg-brand-600/20 text-[11px] font-mono font-semibold text-brand-300 border border-brand-500/40'
+              : 'duration-preset-btn px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-[11px] font-mono font-semibold text-slate-300 border border-slate-700';
+          });
+          applyPreviewGeometry();
+        });
+      });
+
+      document.getElementById('btnPlayClipLoop').addEventListener('click', () => {
+        state.audioMuted = false;
+        applyAudioSettingsToPlayers();
+        if (state.sourceType === 'local' && state.localObjectUrl) {
+          loadLocalVideoIntoStudio(true);
+        } else {
+          loadYouTubeIntoStudio(true);
+        }
+        showToast(`Memutar segmen ${formatSeconds(state.trimStart)} - ${formatSeconds(state.trimEnd)} secara loop.`, 'success');
+      });
+
+      // Hook Overlay Customization
+      document.getElementById('hookOverlayTextInput').addEventListener('input', (e) => {
+        state.hookText = e.target.value;
+        applyPreviewGeometry();
+      });
+
+      document.getElementById('toggleShowHookOverlay').addEventListener('change', (e) => {
+        state.showHookOverlay = e.target.checked;
+        applyPreviewGeometry();
+      });
+
+      document.querySelectorAll('.hook-style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hookStyle = btn.dataset.style;
+          document.querySelectorAll('.hook-style-btn').forEach(b => {
+            b.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-surface-950');
+          });
+          btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-surface-950');
+          applyPreviewGeometry();
+        });
+      });
+
+      document.getElementById('hookPositionSelect').addEventListener('change', (e) => {
+        state.hookPosition = e.target.value;
+        applyPreviewGeometry();
+      });
+
+      document.getElementById('hookFontSizeSlider').addEventListener('input', (e) => {
+        state.hookFontSize = parseInt(e.target.value, 10) || 15;
+        document.getElementById('hookFontSizeLabel').textContent = `${state.hookFontSize}px`;
+        applyPreviewGeometry();
+      });
+
+      // Export, Copy & Download Actions
+      function copyTextSafe(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'success');
+        } catch (_) {
+          showToast('Gagal menyalin otomatis. Silakan salin manual.', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      document.getElementById('btnCopyCaptionOnly').addEventListener('click', () => {
+        const cap = document.getElementById('socialCaptionOutput').value;
+        const tags = document.getElementById('socialHashtagsOutput').value;
+        copyTextSafe(`${cap}\n\n${tags}`, 'Caption & Hashtag berhasil disalin!');
+      });
+
+      function buildProductionPackageText() {
+        return [
+          '=== PAKET PRODUKSI KLIPVIRAL AI ===',
+          `Judul Sumber: ${state.videoTitle}`,
+          `Sumber: ${state.sourceType === 'youtube' ? `https://www.youtube.com/watch?v=${state.youtubeVideoId || 'aqz-KE-bpKQ'}` : (state.localFile ? state.localFile.name : 'Video Lokal')}`,
+          `Segmen Klip: ${formatSeconds(state.trimStart)} - ${formatSeconds(state.trimEnd)} (${state.aspectRatio})`,
+          `Teks Hook Layar: ${state.hookText}`,
+          '',
+          '--- CAPTION & HASHTAG ---',
+          document.getElementById('socialCaptionOutput').value,
+          document.getElementById('socialHashtagsOutput').value
+        ].join('\n');
+      }
+
+      document.getElementById('btnCopyProductionPack').addEventListener('click', () => {
+        copyTextSafe(buildProductionPackageText(), 'Paket Produksi Klip lengkap disalin ke clipboard!');
+      });
+
+      document.getElementById('btnDownloadScriptTxt').addEventListener('click', () => {
+        const blob = new Blob([buildProductionPackageText()], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `KlipViral-Script-${Date.now()}.txt`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('File Script .txt berhasil diunduh!', 'success');
+      });
+
+      document.getElementById('btnRenderDownloadVideo').addEventListener('click', () => {
+        if (state.sourceType !== 'local' || !state.localObjectUrl) {
+          showToast('Untuk sumber YouTube, unduh paket produksi atau unggah file lokal (.mp4/.mov) untuk render video langsung.', 'info');
+          return;
+        }
+
+        const labelEl = document.getElementById('btnRenderDownloadLabel');
+        labelEl.textContent = 'Merender Klip Canvas...';
+
+        try {
+          const canvas = localPreviewCanvas;
+          const ctx = canvas.getContext('2d');
+          canvas.width = state.aspectRatio === '16:9' ? 1280 : 720;
+          canvas.height = state.aspectRatio === '9:16' ? 1280 : 720;
+
+          const stream = canvas.captureStream(30);
+          const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+          const chunks = [];
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `KlipViral-${state.aspectRatio.replace(':', 'x')}-${Date.now()}.webm`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            labelEl.textContent = 'Render & Download Video Klip';
+            showToast('Video klip vertikal + teks hook berhasil dirender & diunduh!', 'success');
+          };
+
+          localVideoPlayer.currentTime = state.trimStart;
+          localVideoPlayer.play();
+          recorder.start();
+
+          const renderDurationMs = Math.min(8000, Math.max(3000, (state.trimEnd - state.trimStart) * 1000));
+          const drawFrame = () => {
+            if (recorder.state !== 'recording') return;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const vw = localVideoPlayer.videoWidth || 1280;
+            const vh = localVideoPlayer.videoHeight || 720;
+            const scale = Math.max(canvas.width / vw, canvas.height / vh);
+            const dw = vw * scale;
+            const dh = vh * scale;
+            const dx = (canvas.width - dw) / 2 + (state.cropX / 100) * dw;
+            const dy = (canvas.height - dh) / 2;
+            ctx.drawImage(localVideoPlayer, dx, dy, dw, dh);
+
+            if (state.showHookOverlay && state.hookText) {
+              ctx.fillStyle = '#fbbf24';
+              const boxW = canvas.width * 0.84;
+              const boxH = 96;
+              const boxX = (canvas.width - boxW) / 2;
+              const boxY = canvas.height * 0.14;
+              ctx.beginPath();
+              ctx.roundRect(boxX, boxY, boxW, boxH, 18);
+              ctx.fill();
+
+              ctx.fillStyle = '#090d16';
+              ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(state.hookText.slice(0, 46), canvas.width / 2, boxY + 56);
+            }
+            requestAnimationFrame(drawFrame);
+          };
+          drawFrame();
+
+          setTimeout(() => {
+            if (recorder.state === 'recording') recorder.stop();
+          }, renderDurationMs);
+        } catch (_) {
+          labelEl.textContent = 'Render & Download Video Klip';
+          showToast('Browser tidak mendukung perekaman MediaRecorder pada video ini.', 'error');
+        }
+      });
+
+      // Reset Sesi Penuh
+      document.getElementById('btnResetSession').addEventListener('click', () => {
+        flushAllSessionCaches();
+        youtubeUrlInput.value = '';
+        state.youtubeUrl = '';
+        state.youtubeVideoId = '';
+        state.videoTitle = 'Konten Video Pilihan';
+        state.videoChannel = 'Kreator Channel';
+        state.ytEmbedBlocked = false;
+        state.youtubePreviewMode = 'embed';
+        document.getElementById('btnTogglePreviewModeLabel').textContent = 'Mode: Player Video';
+        ytVerifyDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+        ytVerifyText.textContent = 'Sesi direset • Siap menerima URL YouTube atau file lokal baru';
+        btnOpenOriginalYt.classList.add('hidden');
+        generateDynamicAIContent();
+        loadYouTubeIntoStudio(false);
+        showToast('Sesi & cache sementara berhasil direset bersih.', 'info');
+      });
+
+      // =========================================================================
+      // 9. INISIALISASI AWAL SAAT HALAMAN DIMUAT
+      // =========================================================================
+      initYouTubeIframeApi();
+      applyAudioSettingsToPlayers();
+      generateDynamicAIContent();
+      loadYouTubeIntoStudio(false);
+    });
+  </script>
+</body>
+</html>
